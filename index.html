@@ -1,0 +1,48 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skifta · Jobb i Göteborg</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#192340;font:15px/1.5 system-ui}header{background:white;border-bottom:1px solid #e1e4ee}main,nav,footer{width:min(1040px,92%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding:18px 0}strong{font-size:25px;letter-spacing:-1px}strong:before{content:'⇄';display:inline-block;background:#5245dd;color:white;border-radius:12px;padding:0 9px;margin-right:9px;transform:rotate(-30deg)}button,input,select{font:inherit;border:1px solid #dfe1ed;border-radius:11px;background:white;padding:11px 15px;color:inherit;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:620}button:hover{border-color:#574ad9;filter:brightness(.96)}.on{background:#5345dc;color:white;border-color:transparent}.switch{padding:4px;background:#eff0f6;border-radius:14px}.switch button{border:0;background:transparent}.switch .on{background:white;color:#493bce;box-shadow:0 2px 6px #18235414}section{margin:30px 0;background:#202650;color:white;padding:32px;border-radius:23px;position:relative;overflow:hidden;isolation:isolate}svg{position:absolute;right:-60px;top:-50px;z-index:-1;width:430px}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.4px;margin:9px 0 0}section p{color:#d7daf5;margin:6px 0 22px}small{font-weight:700;letter-spacing:1.6px;color:#b8f5da}section button{background:#b4f4dc;border:0;color:#142948}h2{letter-spacing:-.7px}article,form{padding:23px;background:white;border-radius:19px;border:1px solid #e3e5ee;box-shadow:0 4px 12px #23275404}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}article{display:flex;flex-direction:column;gap:13px}i{font-style:normal;background:#ebe7ff;color:#493db6;padding:11px;border-radius:15px;font-weight:750}article:nth-child(3n+2) i{background:#ffeadc;color:#91421a}article:nth-child(3n) i{background:#d9eefc;color:#28658a}em{font:600 12px system-ui;color:#126447;background:#e1f8ed;border-radius:20px;padding:6px 10px}h3,p{margin:0}p,footer{color:#626b82}article .actions{margin-top:auto;border-top:1px solid #eef0f5;padding-top:15px;display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:auto}label{font-weight:600;font-size:14px}input,select{display:block;width:100%;margin-top:5px;font-weight:400;font-size:16px}footer{padding:26px 0;font-size:13px}footer button{background:transparent;border:none;color:#5447c6}dialog{border:none;border-radius:20px;width:min(460px,94%);color:inherit;padding:23px}dialog::backdrop{background:#14173777}dialog button{margin:6px 3px}#msg{color:#28644b} @media(max-width:750px){svg{opacity:.23}section{padding:22px;margin:18px 0}nav{justify-content:center}.switch button{padding:10px}h2{font-size:20px}article{padding:18px}}
+</style>
+<header><nav><strong>Skifta</strong><div class="switch" id="roles"></div><b>Göteborg · Demo</b></nav></header><main id="app"></main><footer class="row"><span>Fiktiva uppgifter · Endast i den här webbläsaren</span><button onclick="resetDemo()">↻ Återställ demo</button></footer><dialog id="box"></dialog>
+<script>
+const $=id=>document.getElementById(id), key='skifta.v1', jobs=['Lagerarbetare','Montör','Butiksmedarbetare'], shifts=['Dagtid','Tvåskift','Kväll'], cities=['Torslanda','Mölndal','Göteborg'], yn=['Ja','Nej']
+const seed=()=>({job:[0,0,0,6,29000,0,1,0],people:Array.from({length:15},(_,i)=>[i%3,i%3,i%3,[18,12,24,8,6][Math.floor(i/3)],26000+i%5*500,i===9?1:0,i===6?1:0,0]),events:{}})
+let d=seed(),worker=false,id=0,edit=false,filter=0
+try{d=JSON.parse(localStorage.getItem(key))||d}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(d))}catch{$('msg').textContent='Lagring är avstängd. Ändringar gäller tills sidan stängs.'}}
+function resetDemo(){if(confirm('Rensa alla lokala demobokningar och återställ profilerna?')){d=seed();worker=edit=false;filter=id=0;render();save()}}
+const btn=(label,action,on=false)=>'<button class="'+(on?'on':'')+'" onclick="'+action+'">'+label+'</button>'
+const label=i=>'Kandidat '+(101+i), money=n=>n.toLocaleString('sv-SE')+' kr/mån'
+function matches(p){let j=d.job;return p[7]===0&&p[0]===j[0]&&p[1]===j[1]&&p[2]===j[2]&&p[3]>=j[3]&&p[4]<=j[4]&&p[5]<=j[5]&&p[6]<=j[6]}
+const states=['Tillgänglig','Förfrågan skickad','Intresserad','Välj intervjutid','Intervju bokad','Tackat nej','Avslag']
+function change(i,s,extra=''){d.events[i]={s,extra};$('box').close();render();save()}
+function invite(){d.people.forEach((p,i)=>{if(matches(p)&&!d.events[i])d.events[i]={s:1}});filter=1;render();save()}
+function choose(i,reject){
+let choices=reject?['Vi går vidare med en annan profil.','Tjänsten är tillsatt.','Rekryteringen har pausats.']:['09.00','11.00','14.00','16.00'].map(t=>'Nästa tisdag kl. '+t).filter(t=>!Object.values(d.events).some(e=>e.extra===t))
+$('box').innerHTML='<h3>'+(reject?'Välj besked till kandidaten':'Boka digital intervju')+'</h3><p>'+(choices.length?'':'Alla tider är upptagna.')+'</p>'+choices.map(t=>btn(t,"change("+i+","+(reject?6:4)+",'"+t+"')",true)).join('')+btn('Avbryt','box.close()');$('box').showModal()}
+function card(i){
+let p=d.people[i],e=d.events[i]||{s:0},s=e.s,j=d.job,a=''
+if(worker){
+if(s===1)a=btn('Tacka nej','change('+i+',5)')+btn('Jag är intresserad','change('+i+',2)',true)
+if(s===2)a='Nordkaj AB har fått ditt svar.'
+if(s===3)a=btn('Boka intervju','choose('+i+',false)',true)
+}else{
+if(!s)a=btn('Skicka förfrågan','change('+i+',1)',true)
+if(s===1)a=btn('Visa som kandidat','switchRole(true,'+i+')')
+if(s===2)a=btn('Avstå','choose('+i+',true)')+btn('Bjud in till intervju','change('+i+',3)',true)
+if(s===3)a=btn('Visa som kandidat','switchRole(true,'+i+')')
+}
+let x=worker?j:p
+return '<article><div class="row"><i>'+(worker?'NK':101+i)+'</i><em>'+((worker&&s===1)?'Ny förfrågan':states[s])+'</em></div><div><h3>'+(worker?'Nordkaj AB':label(i))+'</h3><p>'+jobs[x[0]]+' · '+cities[x[1]]+'</p></div><div>'+shifts[x[2]]+' · '+(worker?'Minst ':'')+x[3]+' mån erfarenhet<br>'+(worker?'Lön ':'Löneanspråk ')+money(x[4])+'<br>'+(worker?'Krav · ':'')+([!x[5]?'B-körkort':'',!x[6]?'Truckkort':''].filter(Boolean).join(' · ')||'Inga kort')+'</div>'+(e.extra?'<b>'+e.extra+'</b>':'')+(a?'<div class="actions">'+a+'</div>':'')+'</article>'}
+function fields(x){return ['Yrke','Arbetsort','Arbetstid',worker?'Erfarenhet i månader':'Minsta erfarenhet i månader',worker?'Löneanspråk per månad':'Månadslön',(worker?'Har':'Kräver')+' B-körkort',(worker?'Har':'Kräver')+' truckkort','Tillgänglig direkt'].slice(0,worker?8:7).map((l,k)=>{let options=[jobs,cities,shifts,null,null,yn,yn,yn][k];return '<label>'+l+(options?'<select name="f'+k+'">'+options.map((t,v)=>'<option value="'+v+'" '+(x[k]===v?'selected':'')+'>'+t+'</option>').join('')+'</select>':'<input required type="number" min="0" max="'+(k===3?720:999999)+'" name="f'+k+'" value="'+x[k]+'">')+'</label>'}).join('')}
+function submitForm(f){let x=Array.from(new FormData(f).values(),Number);if(worker)d.people[id]=x;else{if(Object.keys(d.events).length&&!confirm('Starta ny sökning? Tidigare förfrågningar och bokningar i demon rensas.'))return;d.job=x;d.events={}}filter=0;edit=false;render();save()}
+function switchRole(w,i=id){worker=w;id=i;filter=0;edit=false;render();scrollTo(0,0)}
+function render(){
+$('roles').innerHTML=btn('Arbetsgivare','switchRole(false)',!worker)+btn('Jobbsökande','switchRole(true)',worker)
+let j=d.job,all=d.people.map((p,i)=>i).filter(i=>matches(d.people[i])||d.events[i]),fresh=all.filter(i=>!d.events[i]),list=all.filter(i=>!filter||d.events[i]?.s===filter),p=d.people[id]
+let art='<svg viewBox="0 0 400 320" aria-hidden="true">'+Array.from({length:17},(_,i)=>'<ellipse cx="'+(212+i*5)+'" cy="158" rx="98" ry="152" transform="rotate('+(18+i*5)+' 220 160)" stroke="'+(i<10?'#817aff':'#8deed1')+'" stroke-width="3" fill="none"/>').join('')+'</svg>'
+$('app').innerHTML='<section>'+art+'<small>'+(worker?'MIN PROFIL · '+label(id).toUpperCase():'NORDKAJ AB · REKRYTERING')+'</small><h1>'+jobs[(worker?p:j)[0]]+'</h1><p>'+cities[(worker?p:j)[1]]+' · '+shifts[(worker?p:j)[2]]+' · '+money((worker?p:j)[4])+'</p>'+btn(edit?'Stäng':worker?'Ändra profil':'Ändra sökning','edit=!edit;render()')+'</section><p id="msg"></p>'+
+(edit?'<form onsubmit="event.preventDefault();submitForm(this)"><div class="grid">'+fields(worker?p:j)+'</div><br><button class="on">'+(worker?'Spara profil':'Hitta kandidater')+'</button></form>':
+worker?'<label>Testa som<select onchange="switchRole(true,+this.value)">'+d.people.map((_,i)=>'<option value="'+i+'" '+(id===i?'selected':'')+'>'+label(i)+(d.events[i]?' · '+states[d.events[i].s]:'')+'</option>').join('')+'</select></label><h2>Mina förfrågningar</h2>'+(d.events[id]?card(id):'<article>Inga förfrågningar ännu. '+(matches(p)?'Din profil matchar sökningen.':'Din profil matchar inte den aktuella sökningen.')+'</article>'):
+'<div class="row"><h2>Kandidater ('+list.length+')</h2>'+(fresh.length?btn('Fråga alla nya ('+fresh.length+') ↗','invite()',true):'')+'</div><div class="row"><select aria-label="Filtrera status" style="width:auto;margin:0 0 16px" onchange="filter=+this.value;render()">'+['Alla profiler',...states.slice(1)].map((t,v)=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div><div class="grid">'+(list.map(card).join('')||'<article>Inga träffar. Ändra sökningen eller statusfiltret.</article>')+'</div>')}
+render()
+</script></html>
