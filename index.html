@@ -55,8 +55,11 @@ section button{width:100%}.toolbar{gap:10px;margin-bottom:12px}.toolbar h2{font-
 .toolbar select{order:3;width:100%;font-size:16px}.toolbar button{font-size:13px;padding:10px}
 article{padding:17px}.grid{grid-template-columns:1fr}
 }
+.face{display:block;width:78px;height:78px;object-fit:cover;border-radius:50%;background:url('./portratt.jpg') center/200% 200%;flex:none}
+.identity h3{flex:1}.quiz{max-width:620px;margin:auto}.quiz h2{margin:0}.quiz progress{width:100%;accent-color:var(--coral)}.quiz>button{text-align:left}.quiz button:disabled{opacity:.5}
+article p{overflow-wrap:anywhere}dialog form{padding:10px 0;border:none;display:grid;gap:12px}dialog a{display:block;margin:12px 0;color:var(--ink)}.join{background:var(--ink);color:white;padding:12px;border-radius:13px;text-decoration:none;text-align:center;width:100%}#warn,#error{color:#972335}
 </style></head><body>
-<header><nav><strong>Skifta</strong><div class="switch" id="roles"></div><b>Göteborg · Demo</b></nav></header><main id="app"></main><footer class="row"><span>Fiktiva uppgifter · Endast i den här webbläsaren</span><button onclick="resetDemo()">↻ Återställ demo</button><div style="width:100%;border-top:1px solid var(--line);padding-top:16px"><b>Om Skifta – jobbmatchning i Göteborg</b><p>Skifta är en demo för jobb inom lager, industri och butik i Göteborg, Torslanda och Mölndal. Som arbetsgivare kan du hitta kandidater utifrån arbetstid, erfarenhet och löneanspråk. Som jobbsökande kan du svara på förfrågningar och boka en intervju. Alla jobb och profiler är fiktiva.</p></div></footer><dialog id="box"></dialog>
+<header><nav><strong>Skifta</strong><div class="switch" id="roles"></div><b>Göteborg · Demo</b></nav></header><main id="app"></main><footer class="row"><span>Fiktiva exempel och AI-porträtt · Endast i den här webbläsaren</span><button onclick="resetDemo()">↻ Återställ demo</button><div style="width:100%;border-top:1px solid var(--line);padding-top:16px"><b>Om Skifta – jobbmatchning i Göteborg</b><p>Skifta är en demo för jobb inom lager, industri och butik i Göteborg, Torslanda och Mölndal. Som arbetsgivare kan du hitta kandidater utifrån arbetstid, erfarenhet och löneanspråk. Som jobbsökande kan du svara på förfrågningar och boka en intervju. Alla jobb och profiler är fiktiva.</p></div></footer><dialog id="box"></dialog>
 <script>
 const $=id=>document.getElementById(id), key='skifta.v1', jobs=['Lagerarbetare','Montör','Butiksmedarbetare'], shifts=['Dagtid','Tvåskift','Kväll'], cities=['Torslanda','Mölndal','Göteborg'], yn=['Ja','Nej']
 const seed=()=>({job:[0,0,0,6,29000,0,1,0],people:Array.from({length:15},(_,i)=>[i%3,i%3,i%3,[18,12,24,8,6][Math.floor(i/3)],26000+i%5*500,i===9?1:0,i===6?1:0,0]),events:{}})
@@ -67,12 +70,62 @@ function resetDemo(){if(confirm('Rensa alla lokala demobokningar och återställ
 const btn=(label,action,on=false)=>'<button class="'+(on?'on':'')+'" onclick="'+action+'">'+label+'</button>'
 const label=i=>'Kandidat '+(101+i), money=n=>n.toLocaleString('sv-SE')+' kr/mån'
 function matches(p){let j=d.job;return p[7]===0&&p[0]===j[0]&&p[1]===j[1]&&p[2]===j[2]&&p[3]>=j[3]&&p[4]<=j[4]&&p[5]<=j[5]&&p[6]<=j[6]}
-const states=['Tillgänglig','Förfrågan skickad','Intresserad','Välj intervjutid','Intervju bokad','Tackat nej','Avslag']
-function change(i,s,extra=''){d.events[i]={s,extra};$('box').close();render();save()}
+const states=['Tillgänglig','Förfrågan skickad','Intresserad','Välj intervjutid','Intervju bokad','Tackat nej','Avslag','Meet-inbjudan']
+function change(i,s,extra=''){filter=0;d.events[i]={s,extra};$('box').close();render();save()}
 function invite(){d.people.forEach((p,i)=>{if(matches(p)&&!d.events[i])d.events[i]={s:1}});filter=1;render();save()}
 function choose(i,reject){
 let choices=reject?['Vi går vidare med en annan profil.','Tjänsten är tillsatt.','Rekryteringen har pausats.']:['09.00','11.00','14.00','16.00'].map(t=>'Nästa tisdag kl. '+t).filter(t=>!Object.values(d.events).some(e=>e.extra===t))
 $('box').innerHTML='<h3>'+(reject?'Välj besked till kandidaten':'Boka digital intervju')+'</h3><p>'+(choices.length?'':'Alla tider är upptagna.')+'</p>'+choices.map(t=>btn(t,"change("+i+","+(reject?6:4)+",'"+t+"')",true)).join('')+btn('Avbryt','box.close()');$('box').showModal()}
+
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const sample=[
+['Jag gillar praktiska jobb där jag får röra på mig','Jag håller ordning även när tempot är högt','Jag vill jobba i ett lag där vi hjälper varandra'],
+['Jag lär mig nya rutiner snabbt','Jag är van att planera mitt eget arbete','Jag söker ett jobb där jag får ta mer ansvar'],
+['Jag trivs när jag får lösa problem tillsammans med andra','Jag är noggrann med detaljer','Jag vill ha variation under arbetsdagen'],
+['Jag gillar att få saker att flyta på','Jag visar gärna nya kollegor hur vi jobbar','Jag söker en arbetsplats med tydliga mål'],
+['Jag är lugn och jobbar metodiskt','Jag brukar hitta sätt att förenkla vardagen','Jag vill lära mig fler arbetsmoment']]
+const slot=i=>Math.floor(i/3)
+function profile(i){return d.profiles?.[i]||{bio:sample[slot(i)],photo:null}}
+function avatar(i,u=profile(i)){
+if(u.photo===''||(slot(i)===3&&u.photo===null))return '<i aria-hidden="true">S</i>'
+if(u.photo?.startsWith('data:image/jpeg;base64,'))return '<img class="face" alt="Profilbild" src="'+esc(u.photo)+'">'
+let n=(slot(i)===4?3:slot(i)===3?0:slot(i))
+return '<span class="face" role="img" aria-label="Fiktivt porträtt" style="background-position:'+n%2*100+'% '+Math.floor(n/2)*100+'%"></span>'}
+const summary=u=>esc(u.bio.map(t=>t+'.').join(' '))
+const prompts=['Vilket jobb söker du?','Var vill du jobba?','Vilken arbetstid passar dig?','Hur många månaders erfarenhet har du?','Vilken är din lägsta månadslön i kronor?','Har du B-körkort?','Har du truckkort?','Kan du börja direkt?','Vad trivs du med på jobbet?','Vad är du bra på?','Vad söker du hos din nästa arbetsgivare?','Hur vill du presentera dig?']
+let draft,step
+function startProfile(){
+step=0;draft={...structuredClone(profile(id)),p:[...d.people[id]]};edit=true;render()}
+function question(){
+let opts=[jobs,cities,shifts,null,null,yn,yn,yn][step],v=draft.p[step],last=step===11
+let body=opts?opts.map((t,i)=>btn(t,'draft.p[step]='+i+';render()',v===i)).join(''):step<8?'<input id="answer" aria-label="'+prompts[step]+'" type="number" inputmode="numeric" min="0" max="'+(step===3?720:999999)+'" required value="'+v+'">':!last?'<p>En kort mening, högst 90 tecken. Ändra exempeltexten så att den beskriver dig.</p><input id="answer" aria-label="'+prompts[step]+'" maxlength="90" value="'+esc(draft.bio[step-8])+'">':'<div class="identity" id="portrait">'+avatar(id,draft)+'<b>'+label(id)+'</b></div><p>'+summary(draft)+'</p><label>Välj profilbild (valfritt)<input type="file" accept="image/*" onchange="pickPhoto(this)"></label>'+btn('Ta bort bild',"draft.photo='';render()")+'<p>Arbetsgivaren ser bara bilden och presentationen. Övriga svar används för matchning. Uppgifterna sparas lokalt i demon.</p>'
+return '<article class="quiz"><small>MIN PROFIL · '+(step+1)+' AV 12</small><progress max="12" value="'+(step+1)+'"></progress><h2>'+prompts[step]+'</h2>'+body+'<p id="warn" role="alert"></p><div class="actions">'+(step?btn('Tillbaka','advance(-1)'):'')+btn(last?'Spara profil':'Nästa →','advance(1)',true)+'</div></article>'}
+async function pickPhoto(input){
+let file=input.files[0],current=draft;if(!file)return
+let buttons=document.querySelectorAll('.quiz button');buttons.forEach(b=>b.disabled=true)
+try{let img=await createImageBitmap(file),size=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,320,320);img.close();if(current===draft&&input.isConnected){draft.photo=c.toDataURL('image/jpeg',.84);render()}}
+catch{if(input.isConnected)$('warn').textContent='Bilden gick inte att läsa. Prova en JPEG- eller PNG-bild.'}
+finally{buttons.forEach(b=>b.disabled=false)}}
+function advance(dir){
+let a=$('answer')
+if(a&&step<8){if(!a.checkValidity()){if(dir>0)return a.reportValidity()}else draft.p[step]=+a.value}
+if(a&&step>=8){let t=a.value.trim().replace(/[.!?…]+$/u,'').trim()
+if(!t||/[.!?…]/u.test(t)){if(dir>0){$('warn').textContent='Skriv en enda mening.';return}}else draft.bio[step-8]=t}
+if(step===11&&dir>0){d.people[id]=draft.p;d.profiles??={};d.profiles[id]={photo:draft.photo,bio:draft.bio};edit=false;render();save();return}
+step+=dir;render()}
+const validMeet=url=>/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(url)
+function meetForm(i){
+$('box').innerHTML='<h3>Bjud in '+label(i)+'</h3><p>Välj Nytt möte i Google Meet och skapa en länk för senare.</p><a target="_blank" rel="noopener noreferrer" href="https://meet.google.com/">Öppna Google Meet ↗</a><form onsubmit="event.preventDefault();sendMeet('+i+')"><label>Möteslänk<input id="meetUrl" type="url" required placeholder="https://meet.google.com/abc-defg-hij"></label><label>Tid (svensk tid)<input type="datetime-local" id="when" required></label><p role="alert" id="error"></p><p>Bara i demon. Ingen extern inbjudan skickas.</p><button class="on">Bjud in</button><button type="button" onclick="box.close()">Avbryt</button></form>'
+$('box').showModal()}
+function sendMeet(i){
+let url=$('meetUrl').value.trim().split(/[?#]/)[0],time=$('when').value
+if(!validMeet(url))return $('error').textContent='Ange en Google Meet-länk med formatet abc-defg-hij.'
+let now=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'}).replace(' ','T')
+if(!time||time<=now)return $('error').textContent='Välj en tid framåt i tiden.'
+if(Object.values(d.events).some(e=>e.time===time&&e.s!==5))return $('error').textContent='Den tiden är upptagen.'
+d.events[i]={s:7,url,time};$('box').close();$('box').innerHTML='';filter=0;render();save()}
+function acceptMeet(i){d.events[i].s=4;render();save()}
+
 function card(i){
 let p=d.people[i],e=d.events[i]||{s:0},s=e.s,j=d.job,a=''
 if(worker){
@@ -85,7 +138,12 @@ if(s===1)a=btn('Visa som kandidat','switchRole(true,'+i+')')
 if(s===2)a=btn('Avstå','choose('+i+',true)')+btn('Bjud in till intervju','change('+i+',3)',true)
 if(s===3)a=btn('Visa som kandidat','switchRole(true,'+i+')')
 }
-let x=worker?j:p
+if(!worker&&(s===0||s===2))a=btn('Bjud in via Meet','meetForm('+i+')',true)+ (s===2?btn('Avstå','choose('+i+',true)'):'')
+if(s===7)a=worker?btn('Tacka nej','change('+i+',5)')+btn('Tacka ja','acceptMeet('+i+')',true):btn('Visa som kandidat','switchRole(true,'+i+')')
+if(e.time)a='<b>'+esc(e.time.replace('T',' kl. '))+' · svensk tid</b>'+a
+if(s===4&&validMeet(e.url))a+='<a class="join" target="_blank" rel="noopener noreferrer" href="'+esc(e.url)+'">Anslut till Google Meet ↗</a>'
+if(!worker)return '<article><div class="identity">'+avatar(i)+'<div><h3>'+label(i)+'</h3><em>'+states[s]+'</em></div></div><p>'+summary(profile(i))+'</p>'+(e.extra?'<b>'+esc(e.extra)+'</b>':'')+(a?'<div class="actions">'+a+'</div>':'')+'</article>'
+let x=j
 let cards=[!x[5]?'B-körkort':'',!x[6]?'Truckkort':''].filter(Boolean).join(' · ')||'Inga kort'
 let facts=[['Arbetstid',shifts[x[2]]],['Erfarenhet',(worker?'Minst ':'')+x[3]+' mån'],[worker?'Lön':'Löneanspråk',money(x[4])],[worker?'Krav':'Behörighet',cards]]
 let symbol='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>'
@@ -96,9 +154,9 @@ function switchRole(w,i=id){worker=w;id=i;filter=0;edit=false;render();scrollTo(
 function render(){
 $('roles').innerHTML=btn('Arbetsgivare','switchRole(false)',!worker)+btn('Jobbsökande','switchRole(true)',worker)
 let j=d.job,all=d.people.map((p,i)=>i).filter(i=>matches(d.people[i])||d.events[i]),fresh=all.filter(i=>!d.events[i]),list=all.filter(i=>!filter||d.events[i]?.s===filter),p=d.people[id]
-$('app').innerHTML='<section><div><small>'+(worker?'MIN PROFIL · '+label(id).toUpperCase():'NORDKAJ AB · REKRYTERING')+'</small><h1>'+jobs[(worker?p:j)[0]]+'</h1><p>'+cities[(worker?p:j)[1]]+' · '+shifts[(worker?p:j)[2]]+' · '+money((worker?p:j)[4])+'</p></div>'+btn(edit?'Stäng':worker?'Ändra profil':'Ändra sökning','edit=!edit;render()')+'</section><p id="msg"></p>'+
-(edit?'<form onsubmit="event.preventDefault();submitForm(this)"><div class="grid">'+fields(worker?p:j)+'</div><br><button class="on">'+(worker?'Spara profil':'Hitta kandidater')+'</button></form>':
-worker?'<label>Testa som<select onchange="switchRole(true,+this.value)">'+d.people.map((_,i)=>'<option value="'+i+'" '+(id===i?'selected':'')+'>'+label(i)+(d.events[i]?' · '+states[d.events[i].s]:'')+'</option>').join('')+'</select></label><h2>Mina förfrågningar</h2>'+(d.events[id]?card(id):'<article>Inga förfrågningar ännu. '+(matches(p)?'Din profil matchar sökningen.':'Din profil matchar inte den aktuella sökningen.')+'</article>'):
+$('app').innerHTML='<section><div><small>'+(worker?'MIN PROFIL · '+label(id).toUpperCase():'NORDKAJ AB · REKRYTERING')+'</small><h1>'+jobs[(worker?p:j)[0]]+'</h1><p>'+cities[(worker?p:j)[1]]+' · '+shifts[(worker?p:j)[2]]+' · '+money((worker?p:j)[4])+'</p></div>'+btn(edit?'Stäng':worker?'Ändra profil':'Ändra sökning',worker&&!edit?'startProfile()':'edit=!edit;render()')+'</section><p id="msg"></p>'+
+(edit&&worker?question():edit?'<form onsubmit="event.preventDefault();submitForm(this)"><div class="grid">'+fields(worker?p:j)+'</div><br><button class="on">'+(worker?'Spara profil':'Hitta kandidater')+'</button></form>':
+worker?'<label>Testa som<select onchange="switchRole(true,+this.value)">'+d.people.map((_,i)=>'<option value="'+i+'" '+(id===i?'selected':'')+'>'+label(i)+(d.events[i]?' · '+states[d.events[i].s]:'')+'</option>').join('')+'</select></label><h2>Så ser arbetsgivaren dig</h2><article><div class="identity">'+avatar(id)+'<h3>'+label(id)+'</h3></div><p>'+summary(profile(id))+'</p></article><h2>Mina förfrågningar</h2>'+(d.events[id]?card(id):'<article>Inga förfrågningar ännu. '+(matches(p)?'Din profil matchar sökningen.':'Din profil matchar inte den aktuella sökningen.')+'</article>'):
 '<div class="row toolbar"><h2>Kandidater ('+list.length+')</h2>'+(fresh.length?btn('Fråga alla nya ('+fresh.length+') ↗','invite()',true):'')+'<select aria-label="Filtrera status" onchange="filter=+this.value;render()">'+['Alla profiler',...states.slice(1)].map((t,v)=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div><div class="grid">'+(list.map(card).join('')||'<article>Inga träffar. Ändra sökningen eller statusfiltret.</article>')+'</div>')}
 render()
 </script></body></html>
